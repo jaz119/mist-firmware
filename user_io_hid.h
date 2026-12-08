@@ -9,8 +9,8 @@
 #include <stdbool.h>
 #include "utils.h"
 
-#define MOUSE_FREQ      20  // 20 ms -> 50hz
-#define KBD_LED_FREQ    100 // 100 ms
+#define MOUSE_INTL      20
+#define KBD_LED_INTL    200
 
 // virtual d-pad
 #define JOY_RIGHT       BIT(0)

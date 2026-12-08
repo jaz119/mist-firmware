@@ -131,7 +131,7 @@ static void mouse_poll()
     if (!CheckTimer(mouse_timer))
         return;
 
-    mouse_timer = GetTimer(MOUSE_FREQ);
+    mouse_timer = GetTimer(MOUSE_INTL);
 
     for (char idx = 0; idx < 2; idx++)
     {

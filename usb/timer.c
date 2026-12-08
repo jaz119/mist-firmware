@@ -3,9 +3,9 @@
 // this is a 32 bit counter which overflows after 2^32 milliseconds
 // -> after 46 days
 
-RAMFUNC void timer_delay_msec(msec_t t) {
+void timer_delay_msec(msec_t t) {
   msec_t now = GetRTTC();
-  while(GetRTTC() - now < t);
+  while (GetRTTC() - now < t);
 }
 
 RAMFUNC void delay_usec(unsigned int delay)

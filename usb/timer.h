@@ -23,7 +23,7 @@ static inline bool timer_check(msec_t ref, msec_t delay) {
   return ((now-ref) >= delay);
 }
 
-RAMFUNC void timer_delay_msec(msec_t t);
+void timer_delay_msec(msec_t t);
 RAMFUNC void delay_usec(unsigned int);
 
 #endif // TIMER_H

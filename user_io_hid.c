@@ -551,7 +551,7 @@ void handle_mouse_events_ps2()
     if (!CheckTimer(mouse_timer))
         return;
 
-    mouse_timer = GetTimer(MOUSE_FREQ);
+    mouse_timer = GetTimer(MOUSE_INTL);
 
     for (int idx = 0; idx < 2; idx++)
     {
@@ -871,9 +871,9 @@ static uint8_t user_io_kbdled_get_status()
 
 void user_io_hid_poll()
 {
-    // poll db9 joysticks
     uint16_t joy_state = 0, joy_map = 0;
 
+    // poll db9 joysticks
     if (GetDB9(0, &joy_state))
     {
         joy_map = virtual_joystick_mapping(0x00db, 0x0000, joy_state, NULL);
@@ -908,21 +908,9 @@ void user_io_hid_poll()
         virtual_joystick_keyboard(joy_map);
     }
 
-    if (autofire && autofire_joy >= 0 && autofire_joy <= 5 && CheckTimer(autofire_timer))
-    {
-        autofire_map ^= autofire_mask;
-        spi_uio_cmd32(UIO_JOYSTICK0_EXT + autofire_joy, autofire_map & 0xfffff);
-        autofire_timer = GetTimer(autofire * 50);
-    }
-
-    if (core && core->poll)
-    {
-        core->poll();
-    }
-
     if (CheckTimer(kbd_led_timer))
     {
-        kbd_led_timer = GetTimer(KBD_LED_FREQ);
+        kbd_led_timer = GetTimer(KBD_LED_INTL);
         uint8_t leds = user_io_kbdled_get_status();
 
         if ((leds & KBD_LED_FLAG_MASK) != KBD_LED_FLAG_STATUS)
@@ -938,6 +926,13 @@ void user_io_hid_poll()
             hid_set_kbd_led(HID_LED_SCROLL_LOCK, (leds & KBD_LED_SCRL_CONTROL) ? leds & KBD_LED_SCRL_STATUS : scrl_status);
 
         keyboard_leds = leds;
+    }
+
+    if (autofire && autofire_joy >= 0 && autofire_joy <= 5 && CheckTimer(autofire_timer))
+    {
+        autofire_map ^= autofire_mask;
+        spi_uio_cmd32(UIO_JOYSTICK0_EXT + autofire_joy, autofire_map & 0xfffff);
+        autofire_timer = GetTimer(autofire * 50);
     }
 }
 

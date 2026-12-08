@@ -26,9 +26,9 @@
 
 typedef struct {
   uint16_t maxPktSize;  // Max packet size
+  uint16_t interval;    // Polling interval
   uint8_t type;         // Type
   uint8_t addr;         // Address
-  uint8_t interval;     // Polling interval
 
   union {
     uint8_t attrs;

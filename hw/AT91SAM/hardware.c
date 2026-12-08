@@ -30,7 +30,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 void __init_hardware(void)
 {
     *AT91C_WDTC_WDMR = AT91C_WDTC_WDDIS; // disable watchdog
-    *AT91C_RSTC_RMR = (0xA5 << 24) | AT91C_RSTC_URSTEN;   // enable external user reset input
+    *AT91C_RSTC_RMR = (0xA5 << 24) | AT91C_RSTC_URSTEN; // enable external user reset input
     *AT91C_MC_FMR = FWS << 8; // Flash wait states
 
     // configure clock generator
@@ -63,10 +63,12 @@ void __init_hardware(void)
 
     // enable joystick ports
 #ifdef JOY0
+    *AT91C_PIOA_IFER = JOY0;
     *AT91C_PIOA_PPUER = JOY0;
 #endif
 
 #ifdef JOY1
+    *AT91C_PIOA_IFER = JOY1;
     *AT91C_PIOA_PPUER = JOY1;
 #endif
 
@@ -370,7 +372,7 @@ void InitADC(void) {
 void PollADC() {
   static long adc_timer = 0;
 
-  if(CheckTimer(adc_timer)) {
+  if (CheckTimer(adc_timer)) {
     adc_timer = GetTimer(25);
     PollOneADC();
   }
@@ -380,29 +382,30 @@ void PollADC() {
 char GetDB9(char index, uint16_t *joy_map) {
   static int joy0_state = JOY0;
   static int joy1_state = JOY1;
+  AT91_REG state = AT91C_BASE_PIOA->PIO_PDSR;
   if (!index) {
-    if((*AT91C_PIOA_PDSR & JOY0) != joy0_state) {
-      joy0_state = *AT91C_PIOA_PDSR & JOY0;
+    if ((state & JOY0) != joy0_state) {
+      joy0_state = state & JOY0;
       *joy_map = 0;
-      if(!(joy0_state & JOY0_UP))    *joy_map |= JOY_UP;
-      if(!(joy0_state & JOY0_DOWN))  *joy_map |= JOY_DOWN;
-      if(!(joy0_state & JOY0_LEFT))  *joy_map |= JOY_LEFT;
-      if(!(joy0_state & JOY0_RIGHT)) *joy_map |= JOY_RIGHT;
-      if(!(joy0_state & JOY0_BTN1))  *joy_map |= JOY_BTN1;
-      if(!(joy0_state & JOY0_BTN2))  *joy_map |= JOY_BTN2;
+      if (!(joy0_state & JOY0_UP))    *joy_map |= JOY_UP;
+      if (!(joy0_state & JOY0_DOWN))  *joy_map |= JOY_DOWN;
+      if (!(joy0_state & JOY0_LEFT))  *joy_map |= JOY_LEFT;
+      if (!(joy0_state & JOY0_RIGHT)) *joy_map |= JOY_RIGHT;
+      if (!(joy0_state & JOY0_BTN1))  *joy_map |= JOY_BTN1;
+      if (!(joy0_state & JOY0_BTN2))  *joy_map |= JOY_BTN2;
       return 1;
     } else
       return 0;
   } else {
-    if((*AT91C_PIOA_PDSR & JOY1) != joy1_state) {
-      joy1_state = *AT91C_PIOA_PDSR & JOY1;
+    if ((state & JOY1) != joy1_state) {
+      joy1_state = state & JOY1;
       *joy_map = 0;
-      if(!(joy1_state & JOY1_UP))    *joy_map |= JOY_UP;
-      if(!(joy1_state & JOY1_DOWN))  *joy_map |= JOY_DOWN;
-      if(!(joy1_state & JOY1_LEFT))  *joy_map |= JOY_LEFT;
-      if(!(joy1_state & JOY1_RIGHT)) *joy_map |= JOY_RIGHT;
-      if(!(joy1_state & JOY1_BTN1))  *joy_map |= JOY_BTN1;
-      if(!(joy1_state & JOY1_BTN2))  *joy_map |= JOY_BTN2;
+      if (!(joy1_state & JOY1_UP))    *joy_map |= JOY_UP;
+      if (!(joy1_state & JOY1_DOWN))  *joy_map |= JOY_DOWN;
+      if (!(joy1_state & JOY1_LEFT))  *joy_map |= JOY_LEFT;
+      if (!(joy1_state & JOY1_RIGHT)) *joy_map |= JOY_RIGHT;
+      if (!(joy1_state & JOY1_BTN1))  *joy_map |= JOY_BTN1;
+      if (!(joy1_state & JOY1_BTN2))  *joy_map |= JOY_BTN2;
       return 1;
     } else
       return 0;

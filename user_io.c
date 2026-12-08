@@ -24,7 +24,7 @@
 
 #ifdef HAVE_HDMI
 #include "it6613/HDMI_TX.h"
-#define HDMI_FREQ 1000
+#define HDMI_INTL 1000
 static uint8_t i2c_flags;
 static uint32_t hdmi_timer;
 static bool hdmi_detected = 0;
@@ -47,7 +47,7 @@ static const struct {
 const user_io_core_t *core = NULL;
 uint32_t core_type = CORE_TYPE_UNKNOWN;
 
-#define RTC_FREQ 500
+#define RTC_INTL 500
 static uint32_t rtc_timer;
 
 // set by OSD code to suppress forwarding of those keys
@@ -704,9 +704,14 @@ void user_io_poll()
 	user_io_send_buttons(false);
 	user_io_nic_poll();
 
+	if (core && core->poll)
+	{
+		core->poll();
+	}
+
 	if (CheckTimer(rtc_timer))
 	{
-		rtc_timer = GetTimer(RTC_FREQ);
+		rtc_timer = GetTimer(RTC_INTL);
 		user_io_send_rtc();
 	}
 
@@ -986,7 +991,7 @@ void user_io_poll()
 	{
 		if (CheckTimer(hdmi_timer))
 		{
-			hdmi_timer = GetTimer(HDMI_FREQ);
+			hdmi_timer = GetTimer(HDMI_INTL);
 			HDMITX_DevLoopProc();
 
 			if ((i2c_flags & 1) != hdmi_hiclk)
