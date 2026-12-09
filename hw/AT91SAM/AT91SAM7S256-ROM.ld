@@ -2,10 +2,10 @@
 /*-         ATMEL Microcontroller Software Support  -  ROUSSET  -            */
 /*---------------------------------------------------------------------------*/
 /* The software is delivered "AS IS" without warranty or condition of any    */
-/* kind, either express, implied or statutory. This includes without	     */
+/* kind, either express, implied or statutory. This includes without         */
 /* limitation any warranty or condition with respect to merchantability or   */
-/* fitness for any particular purpose, or against the infringements of	     */
-/* intellectual property rights of others.				     */
+/* fitness for any particular purpose, or against the infringements of       */
+/* intellectual property rights of others.                                   */
 /*---------------------------------------------------------------------------*/
 /*- File source          : GCC_FLASH.ld                                      */
 /*- Object               : Linker Script File for Flash Workspace            */
@@ -47,29 +47,18 @@ SECTIONS
 
   .text :
   {
-    *(.text)                   /* remaining code */
-
+    *(.text .text.*)
     *(.glue_7t) *(.glue_7)
-
+    . = ALIGN(4);
   } >FLASH
-
-  . = ALIGN(4);
-
-  .text.startup :
-  {
-    *(.text.startup)
-  } >FLASH
-
-  . = ALIGN(4);
 
   /* .rodata section which is used for read-only data (constants) */
 
   .rodata :
   {
-    *(.rodata)
+    *(.rodata .rodata.*)
+    . = ALIGN(4);
   } >FLASH
-
-  . = ALIGN(4);
 
   _etext = . ;
   PROVIDE (etext = .);
@@ -80,13 +69,13 @@ SECTIONS
   {
     . = ALIGN(4);
     _data = . ;
-    *(.data*)
+    *(.data .data.*)
     *(.gnu.linkonce.d*)
     SORT(CONSTRUCTORS)
     . = ALIGN(4);
-    *(.ramsection)         /* "RAM-Functions" */ /* added by mthomas */
+    *(.ramsection .ramsection.*) /* "RAM-Functions" */
+    . = ALIGN(4);
   } >DATA
-  . = ALIGN(4);
 
   _edata = . ;
    PROVIDE (edata = .);
@@ -108,17 +97,20 @@ SECTIONS
   _end = .;
   PROVIDE (end = .);
 
-    . = ALIGN(4);
-   .int_data :
-   {
-    *(.internal_ram_top)
-   }> STACK
+  . = ALIGN(4);
 
-   /DISCARD/ :
-   {
+  .int_data :
+  {
+    *(.internal_ram_top)
+  }> STACK
+
+  /DISCARD/ :
+  {
+    *(.ARM.exidx*)
+    *(.ARM.extab*)
     *(.comment)
     *(.note*)
-   }
+  }
 
   /* DWARF debug sections.
      Symbols in the DWARF debugging sections are relative to the beginning
@@ -145,7 +137,6 @@ SECTIONS
   .debug_funcnames 0 : { *(.debug_funcnames) }
   .debug_typenames 0 : { *(.debug_typenames) }
   .debug_varnames  0 : { *(.debug_varnames) }
-
 }
 
 ASSERT(__bss_end__ <= ORIGIN(STACK), "error: .bss overflow into STACK region")

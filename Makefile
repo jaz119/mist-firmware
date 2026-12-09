@@ -36,7 +36,7 @@ DFLAGS  = -DCONFIG_ARCH_ARM -DCONFIG_ARCH_ARMV4TE -DGIT_REV=\"$(GIT_REV)\"
 DFLAGS += -DMIST -DFF_FS_TINY=1 -DFF_MAX_LFN=80 -DFF_LFN_BUF=80 -DSECTOR_BUFFER_SIZE=4096
 CFLAGS  = $(DFLAGS) -I. -Iusb -Iarch -Isupport -Ihw/AT91SAM -mcpu=arm7tdmi -mthumb-interwork -mthumb
 CFLAGS += -Os --std=gnu99 -Wdouble-promotion -Wformat=2 -fsigned-char -fno-common
-AFLAGS  = -ahls -mapcs-32
+AFLAGS  = -ahls -mcpu=arm7tdmi -mthumb-interwork
 LFLAGS  = -mthumb-interwork -mthumb -nostartfiles -Wl,-Map,$(PRJ).map,--cref -T$(LINKMAP) $(LIBDIR)
 LFLAGS += --specs=nano.specs --specs=nosys.specs
 CPFLAGS = --output-target=ihex
