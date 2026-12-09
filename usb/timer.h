@@ -20,7 +20,7 @@ static inline msec_t timer_get_msec() {
 
 static inline bool timer_check(msec_t ref, msec_t delay) {
   msec_t now = GetRTTC();
-  return ((now-ref) >= delay);
+  return ((now - ref) >= delay);
 }
 
 void timer_delay_msec(msec_t t);

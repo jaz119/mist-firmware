@@ -1,9 +1,8 @@
 #ifndef SPI_H
 #define SPI_H
 
-#include "AT91SAM7S256.h"
 #include <inttypes.h>
-
+#include "AT91SAM7S256.h"
 #include "hardware.h"
 #include "attrs.h"
 
@@ -22,9 +21,10 @@ void EnableOsd(void);
 void DisableOsd(void);
 
 static inline void spi_wait4xfer_end() {
-  while (!(*AT91C_SPI_SR & AT91C_SPI_TXEMPTY));
+  AT91S_SPI *spi = AT91C_BASE_SPI;
+  while (!(spi->SPI_SR & AT91C_SPI_TXEMPTY));
   /* Clear any data left in the receiver */
-  (void)*AT91C_SPI_RDR;
+  (void)spi->SPI_RDR;
 }
 
 RAMFUNC void EnableCard();
@@ -32,28 +32,31 @@ RAMFUNC void DisableCard();
 
 static inline void EnableFpga()
 {
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN;
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS  | (0x03 << 16); // NPCS2
+  AT91S_SPI *spi = AT91C_BASE_SPI;
+  spi->SPI_CR = AT91C_SPI_SPIEN;
+  spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x03 << 16); // NPCS2
 }
 
 static inline void DisableFpga()
 {
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
-    spi_wait4xfer_end();
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS  | (0x01 << 16); // NPCS1
+  AT91S_SPI *spi = AT91C_BASE_SPI;
+  spi->SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
+  spi_wait4xfer_end();
+  spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x01 << 16); // NPCS1
 }
 
 #ifdef FPGA3
 // the MiST has the user inout on the arm controller
 static inline void EnableIO() {
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS  | (0x01 << 16); // NPCS1
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN;
-    AT91C_BASE_PIOA->PIO_PDR = FPGA3;
+  AT91S_SPI *spi = AT91C_BASE_SPI;
+  spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x01 << 16); // NPCS1
+  spi->SPI_CR = AT91C_SPI_SPIEN;
+  AT91C_BASE_PIOA->PIO_PDR = FPGA3;
 }
 
 static inline void DisableIO() {
-    spi_wait4xfer_end();
-    AT91C_BASE_PIOA->PIO_PER = FPGA3;
+  spi_wait4xfer_end();
+  AT91C_BASE_PIOA->PIO_PER = FPGA3;
 }
 #endif
 
@@ -66,10 +69,11 @@ static inline void DisableDMode() {
 }
 
 static inline unsigned char SPI(unsigned char outByte) {
-  while (!(*AT91C_SPI_SR & AT91C_SPI_TDRE));
-  *AT91C_SPI_TDR = outByte;
-  while (!(*AT91C_SPI_SR & AT91C_SPI_RDRF));
-  return ((unsigned char)*AT91C_SPI_RDR);
+  AT91S_SPI *spi = AT91C_BASE_SPI;
+  while (!(spi->SPI_SR & AT91C_SPI_TDRE));
+  spi->SPI_TDR = outByte;
+  while (!(spi->SPI_SR & AT91C_SPI_RDRF));
+  return ((unsigned char)spi->SPI_RDR);
 }
 
 /* generic helper */
@@ -151,14 +155,16 @@ void spi_uio_cmd64(unsigned char cmd, unsigned long long parm);
 
 /* spi functions for max3421 */
 static inline void spi_max_start() {
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN;
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS  | (0x0E << 16); // NPCS0
+  AT91S_SPI *spi = AT91C_BASE_SPI;
+  spi->SPI_CR = AT91C_SPI_SPIEN;
+  spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x0E << 16); // NPCS0
 }
 
 static inline void spi_max_end() {
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
-    spi_wait4xfer_end();
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS  | (0x01 << 16); // NPCS1
+  AT91S_SPI *spi = AT91C_BASE_SPI;
+  spi->SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
+  spi_wait4xfer_end();
+  spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x01 << 16); // NPCS1
 }
 
 #define SPI_SDC_CLK_VALUE 2     // 24 MHz

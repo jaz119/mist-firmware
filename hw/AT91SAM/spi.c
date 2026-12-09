@@ -31,31 +31,33 @@ void spi_init() {
 
 void EnableOsd()
 {
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN;
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS  | (0x07 << 16); // NPCS3
+    AT91S_SPI *spi = AT91C_BASE_SPI;
+    spi->SPI_CR = AT91C_SPI_SPIEN;
+    spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x07 << 16); // NPCS3
 }
 
 void DisableOsd()
 {
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
+    AT91S_SPI *spi = AT91C_BASE_SPI;
+    spi->SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
     spi_wait4xfer_end();
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS  | (0x01 << 16); // NPCS1
+    spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x01 << 16); // NPCS1
 }
 
 RAMFUNC void EnableCard() {
-    *AT91C_SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x01 << 16); // NPCS1
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN;
+    AT91S_SPI *spi = AT91C_BASE_SPI;
+    spi->SPI_MR = AT91C_SPI_MSTR | AT91C_SPI_MODFDIS | (0x01 << 16); // NPCS1
+    spi->SPI_CR = AT91C_SPI_SPIEN;
 
-    volatile unsigned int dummy;
-    dummy = *AT91C_SPI_RDR;
-    dummy = *AT91C_SPI_SR;
-    (void)dummy;
+    (void)spi->SPI_RDR;
+    (void)spi->SPI_SR;
 
     AT91C_BASE_PIOA->PIO_PDR = MMC_SEL;
 }
 
 RAMFUNC void DisableCard() {
-    *AT91C_SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
+    AT91S_SPI *spi = AT91C_BASE_SPI;
+    spi->SPI_CR = AT91C_SPI_SPIEN | AT91C_SPI_LASTXFER;
     spi_wait4xfer_end();
     AT91C_BASE_PIOA->PIO_PER = MMC_SEL;
 }

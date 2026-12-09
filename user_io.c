@@ -369,11 +369,12 @@ static bool user_io_read_sd(
 // read 32 bit ethernet status word from FPGA
 RAMFUNC uint32_t user_io_eth_get_status()
 {
+	uint32_t s = 0;
 	spi_uio_cmd_cont(UIO_ETH_STATUS);
-	uint32_t s = spi_in();
-	s = (s << 8) | spi_in();
-	s = (s << 8) | spi_in();
-	s = (s << 8) | spi_in();
+	for (int i = 0; i < 4; i++) {
+		s <<= 8;
+		s |= spi_in();
+	}
 	DisableIO();
 	return s;
 }

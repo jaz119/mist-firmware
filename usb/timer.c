@@ -12,12 +12,14 @@ RAMFUNC void delay_usec(unsigned int delay)
 {
   unsigned int count = (delay * (MCLK / 1000000 / 4));
 
-  if (count > 2) count -= 2;
-  else if (count == 0) return;
+  if (count <= 2)
+    return;
+
+  count -= 2;
 
   asm volatile (
-    "1: sub  %0, %0, #1 \n\t"
-    "bne  1b"
+    "1: sub %0, #1 \n\t"
+    "   bne 1b"
     : "+l" (count)
     :
     : "cc"
