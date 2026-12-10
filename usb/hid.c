@@ -740,14 +740,12 @@ FORCE_ARM static void usb_process_iface(
 	virtual_joystick_keyboard(vjoy);
 }
 
-FORCE_ARM static uint8_t usb_hid_poll(usb_device_t *dev) {
+static uint8_t usb_hid_poll(usb_device_t *dev) {
 	usb_hid_info_t *info = &(dev->hid_info);
+	uint8_t rcode = 0;
 
 	if (!info->poll_enable)
 		return 0;
-
-	uint8_t rcode = 0;
-	ALIGNED(4) uint8_t buf[MAX_REPORT_SIZE];
 
 	for (int i=0; i<info->num_ifaces; i++)
 	{
@@ -760,15 +758,15 @@ FORCE_ARM static uint8_t usb_hid_poll(usb_device_t *dev) {
 		if (!timer_check(iface->last_poll_time, iface->ep_in.interval))
 			continue;
 
+		ALIGNED(4) uint8_t buf[MAX_REPORT_SIZE];
 		uint16_t read = MIN(iface->conf.report_size, sizeof(buf));
-		rcode = usb_in_transfer(dev, &(iface->ep_in), &read, buf);
 
+		rcode = usb_in_transfer(dev, &(iface->ep_in), &read, buf);
 		iface->last_poll_time = timer_get_msec();
 
 		if (rcode == 0) {
 			usb_process_iface(dev, iface, read, buf);
 		} else if (rcode != hrNAK) {
-			iface->last_poll_time += 100;
 			break;
 		}
 	}

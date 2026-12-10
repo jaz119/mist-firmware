@@ -26,7 +26,7 @@ usb_device_t *usb_get_device(usb_dev_type_t type) {
 // iterate usb device over list
 usb_device_t *usb_get_next_device(bool with_poll) {
 	usb_device_t *devs = usb_get_devices();
-	static int cur_index = -1;
+	static uint32_t cur_index = -1;
 
 	for (int n = 0; n < USB_NUMDEVICES; n++) {
 		cur_index++;
