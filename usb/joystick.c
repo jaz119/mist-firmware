@@ -82,10 +82,10 @@ uint8_t joysticks_renumber() {
     return ctx.jindex;
 }
 
-// the physical joysticks (db9 ports at the right device side)
-// as well as the joystick emulation are renumbered if usb joysticks
-// are present in the system. The USB joystick(s) replace joystick 1
-// and 0 and the physical joysticks are "shifted up".
+// The physical joysticks (db9 ports at the right device side)
+// renumbered if usb joysticks are present in the system.
+// The USB joystick(s) replace joystick 1 and 0 and
+// the physical joysticks are "shifted up".
 //
 // Since the primary joystick is in port 1 the first usb joystick
 // becomes joystick 1 and only the second one becomes joystick 0
