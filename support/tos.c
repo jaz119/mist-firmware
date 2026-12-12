@@ -650,7 +650,7 @@ static const char *config_tos_wrprot[] = {"None", "A:", "B:", "A: and B:"};
 static const char *atari_chipset[] = {"ST", "STE", "MegaSTE", "STEroids"};
 static const char *config_tos_mem[] = {"512 Kb", "1 Mb", "2 Mb", "4 Mb", "8 Mb", "14 Mb", "--", "--"};
 static const char *config_tos_usb[] = {"None", "RS232", "Parallel", "MIDI"};
-static const char *config_tos_cart[] = {"File", "Ethernec", "Cubase"};
+static const char *config_tos_cart[] = {"File", "EtherNEC", "Cubase"};
 
 static char tos_file_selected(uint8_t idx, const char *SelectedName) {
   switch (idx) {
@@ -871,19 +871,13 @@ static char tos_get_menu_item(uint8_t idx, char action, menu_item_t *item) {
 
         // Page 6 - Video
         case 29:
-          // only Mono if Viking enabled
-          if (has_viking()) {
-            config.st.system_ctrl &= ~TOS_CONTROL_VIDEO_COLOR;
-            item->active = false;
-            item->stipple = true;
-          }
           strcpy(s, " Screen:        ");
           strcat(s, has_color() ? "Color" : "Mono");
           item->item = s;
           break;
         case 30:
-          // Viking card requires either Mono mode (up to 8 MB RAM) or STEroids mode
-          if (has_color() || (((config.st.system_ctrl & (7 << 1)) == TOS_MEMCONFIG_14M) && !has_steroids())) {
+          // Viking card requires up to 8Mb RAM or STEroids mode
+          if (((config.st.system_ctrl & (7 << 1)) == TOS_MEMCONFIG_14M) && !has_steroids()) {
             config.st.system_ctrl &= ~TOS_CONTROL_VIKING;
             item->active = false;
             item->stipple = true;
