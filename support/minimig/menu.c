@@ -21,21 +21,19 @@ static hardfileTYPE *t_hardfile = config.minimig_tmp.hardfile; // temporary copy
 static uint8_t *t_enable_ide = config.minimig_tmp.enable_ide;  // temporary copy of former IDE configuration
 static uint8_t t_ide_idx;
 
-static const char *config_filter_msg[] =  {"none", "HORIZONTAL", "VERTICAL", "H+V"};
+static const char *config_filter_msg[] =  {"none", "Horizontal", "Vertical", "H+V"};
 const char *config_memory_chip_msg[] = {"0.5 MB", "1.0 MB", "1.5 MB", "2.0 MB"};
 const char *config_memory_slow_msg[] = {"none  ", "0.5 MB", "1.0 MB", "1.5 MB"};
-static const char *config_scanlines_msg[] = {"off", "dim", "black"};
+static const char *config_scanlines_msg[] = {"off", "Dim", "Black"};
 static const char *config_dither_msg[] = {"off", "SPT", "RND", "S+R"};
 static const char *config_memory_fast_msg[] = {"none  ", "2.0 MB", "4.0 MB", "8.0 MB", "Maximum"};
 static const char *config_hdf_msg[] = {"Disabled", "Hardfile (HDF)", "MMC/SD card", "MMC/SD partition 1", "MMC/SD partition 2", "MMC/SD partition 3", "MMC/SD partition 4"};
 const char *config_chipset_msg[] = {"OCS-A500", "OCS-A1000", "ECS", "---", "---", "---", "AGA", "---"};
-static const char *config_turbo_msg[] = {"none", "CHIPRAM", "KICK", "BOTH"};
-static const char *config_cd32pad_msg[] =  {"OFF", "ON"};
+static const char *config_cache_msg[] = {"none", "ChipRAM", "Kickstart", "All"};
+static const char *config_cd32pad_msg[] =  {"off", "On"};
 static const char *config_joystick_msg[] =  {"Digital", "Analogue"};
-static char *config_button_turbo_msg[] = {"OFF", "FAST", "MEDIUM", "SLOW"};
-static char *config_button_turbo_choice_msg[] = {"A only", "B only", "A & B"};
-static const char *config_audio_filter_msg[] = {"switchable", "always off", "always on"};
-static const char *config_power_led_off_msg[] = {"dim", "off"};
+static const char *config_audio_filter_msg[] = {"Switchable", "Always off", "Always on"};
+static const char *config_power_led_off_msg[] = {"Dim", "off"};
 
 static const char *KickstartSelectedName;
 extern char s[OSD_BUF_SIZE];
@@ -367,7 +365,7 @@ static char GetMenuItem_Minimig(uint8_t idx, char action, menu_item_t *item) {
 					break;
 				case 4:
 					siprintf(s," Floppy disk turbo : %s",
-						config.minimig.floppy.speed ? "on" : "off");
+						config.minimig.floppy.speed ? "On" : "off");
 					item->item = s;
 					break;
 				case 5:
@@ -383,7 +381,7 @@ static char GetMenuItem_Minimig(uint8_t idx, char action, menu_item_t *item) {
 				case 7:
 					siprintf(s, "   A600 %s IDE : %s",
 						t_ide_idx ? "Secondary" : "Primary",
-						t_enable_ide[t_ide_idx] ? "on " : "off");
+						t_enable_ide[t_ide_idx] ? "On " : "off");
 					item->item = s;
 					break;
 				case 8:
@@ -481,8 +479,8 @@ static char GetMenuItem_Minimig(uint8_t idx, char action, menu_item_t *item) {
 					item->item = s;
 					break;
 				case 33:
-					strcpy(s, "  Turbo    : ");
-					strcat(s, config_turbo_msg[(config.minimig.cpu >> 2) & 0x03]);
+					strcpy(s, "  Cache    : ");
+					strcat(s, config_cache_msg[(config.minimig.cpu >> 2) & 0x03]);
 					item->item = s;
 					break;
 				case 34:
