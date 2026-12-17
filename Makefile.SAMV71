@@ -39,7 +39,7 @@ DFLAGS += -DCONFIG_FLASH_1024KB -DFW_ID=\"SIDIUPG\" -DSZ_TBL=2048 -DDEFAULT_CORE
 DFLAGS += -DMIST -DGIT_REV=\"$(GIT_REV)\" -DUSB_STORAGE -DUSB_ASIX_NET -DUSB_PL2303_CDC -DFF_FS_TINY=0 -DFF_MAX_LFN=160 -DFF_LFN_BUF=160 -DSECTOR_BUFFER_SIZE=8192
 #DFLAGS += -DPROTOTYPE
 CFLAGS  = $(DFLAGS) -mcpu=cortex-m7 -mthumb -I. -Iarch -Icmsis -Iusb -Isupport -Ihw/ATSAMV71
-CFLAGS += $(CFLAGS-$@) -ffunction-sections -fsigned-char -fno-common -c --std=gnu99 -O2
+CFLAGS += $(CFLAGS-$@) -O2 --std=gnu99 -ffunction-sections -fsigned-char -fno-common -fno-strict-aliasing
 AFLAGS  = -ahls -mapcs-32
 LFLAGS  = -mcpu=cortex-m7 -mthumb -Wl,-Map,$(PRJ).map -T$(LINKMAP) $(LIBDIR)
 CPFLAGS = --output-target=ihex
