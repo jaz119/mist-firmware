@@ -35,7 +35,7 @@ The purpose of this fork is to get rid of outdated code and further improve it.
     - Disk images and ROMs can be loaded from any directories;
     - Speed rate of SD card has been increased (slightly);
     - Removed legacy V1 core support;
-    - *Network support (X-Surf 10)*.
+    - *Ethernet support*.
 
 - *MiSTery core*:
     - Redesigned menu structure (Minimig-style);

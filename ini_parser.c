@@ -262,7 +262,7 @@ static void* ini_get_var(const ini_cfg_t* cfg, int cur_section, char* buf, int t
         break;
 #endif
       case STRING:
-        strncpy((char*)(cfg->vars[var_id].var), &(buf[i]), cfg->vars[var_id].max);
+        sniprintf((char*)(cfg->vars[var_id].var), cfg->vars[var_id].max, "%s", &(buf[i]));
         break;
       case CUSTOM_HANDLER:
         ((custom_handler_t*)(cfg->vars[var_id].var))(&(buf[i]), INI_LOAD, tag);

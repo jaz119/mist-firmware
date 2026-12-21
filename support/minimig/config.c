@@ -31,7 +31,7 @@ static const ini_section_t config_ini_sections[] = {
 };
 
 static const ini_var_t config_ini_vars[] = {
-  {"KICKSTART",        (void*)config.minimig_tmp.kickstart, STRING, 1, FF_LFN_BUF-1, 1},
+  {"KICKSTART",        (void*)config.minimig_tmp.kickstart, STRING, 1, FF_LFN_BUF, 1},
   {"FILTER_LO",        (void*)&config.minimig_tmp.filter.lores, UINT8, 0, 3, 1},
   {"FILTER_HI",        (void*)&config.minimig_tmp.filter.hires, UINT8, 0, 3, 1},
   {"MEMORY",           (void*)&config.minimig_tmp.memory, UINT8, 0, 127, 1},
@@ -43,13 +43,13 @@ static const ini_var_t config_ini_vars[] = {
   {"IDE1_ENABLE",      (void*)&config.minimig_tmp.enable_ide[1], UINT8, 0, 1, 1},
   {"SCANLINES",        (void*)&config.minimig_tmp.scanlines, UINT8, 0, 15, 1},
   {"HDD0_ENABLE",      (void*)&config.minimig_tmp.hardfile[0].enabled, UINT32, 0, 255, 1},
-  {"HDD0",             (void*)config.minimig_tmp.hardfile[0].path, STRING, 1, 63, 1},
+  {"HDD0",             (void*)config.minimig_tmp.hardfile[0].path, STRING, 1, FF_LFN_BUF, 1},
   {"HDD1_ENABLE",      (void*)&config.minimig_tmp.hardfile[1].enabled, UINT32, 0, 255, 1},
-  {"HDD1",             (void*)config.minimig_tmp.hardfile[1].path, STRING, 1, 63, 1},
+  {"HDD1",             (void*)config.minimig_tmp.hardfile[1].path, STRING, 1, FF_LFN_BUF, 1},
   {"HDD2_ENABLE",      (void*)&config.minimig_tmp.hardfile[2].enabled, UINT32, 0, 255, 1},
-  {"HDD2",             (void*)config.minimig_tmp.hardfile[2].path, STRING, 1, 63, 1},
+  {"HDD2",             (void*)config.minimig_tmp.hardfile[2].path, STRING, 1, FF_LFN_BUF, 1},
   {"HDD3_ENABLE",      (void*)&config.minimig_tmp.hardfile[3].enabled, UINT32, 0, 255, 1},
-  {"HDD3",             (void*)config.minimig_tmp.hardfile[3].path, STRING, 1, 63, 1},
+  {"HDD3",             (void*)config.minimig_tmp.hardfile[3].path, STRING, 1, FF_LFN_BUF, 1},
   {"CPU",              (void*)&config.minimig_tmp.cpu, UINT8, 0, 15, 1},
   {"AUTOFIRE",         (void*)&config.minimig_tmp.autofire, UINT8, 0, 7, 1},
   {"AUDIOFILTERMODE",  (void*)&config.minimig_tmp.features.audiofiltermode, UINT8, 0, 2, 1},
