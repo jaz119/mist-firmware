@@ -15,7 +15,7 @@
 #include "cdc_control.h"
 #include "ini_parser.h"
 #include "data_io.h"
-#include "acsi_hdc.h"
+#include <acsi_hdc.h>
 #include "idxfile.h"
 #include <config_union.h>
 #include "utils.h"
