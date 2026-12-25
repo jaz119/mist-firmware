@@ -162,7 +162,7 @@ uint8_t usb_ctrl_req(
         else if (bmReqType == USB_REQ_GET_DESCR
                 && wValHi == USB_DESCRIPTOR_STRING)
         {
-            DEFINE_USB_STRING(mac, u"128FCE37A259");
+            DEFINE_USB_STRING(mac, u"010203040506");
             memcpy(buf, &mac, sizeof(mac));
             return 0;
         }

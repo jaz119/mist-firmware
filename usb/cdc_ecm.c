@@ -103,12 +103,12 @@ static uint8_t usb_ecm_parse_conf(
     usb_device_t *dev, uint8_t confValue, uint16_t len)
 {
     usb_cdc_ecm_info_t *info = &(dev->ecm_info);
-    uint8_t rcode, is_cap_printed = 0, iface_num = 0xff;
+    uint8_t rcode, iface_num = 0xff, slave_iface_num = 0xff;
 
     if (len > USB_MAX_CONFIG_DESC_SIZE)
         return USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
 
-    union buf_u {
+    ALIGNED(4) union buf_u {
         usb_configuration_descriptor_t conf_desc;
         usb_interface_descriptor_t iface_desc;
         usb_endpoint_descriptor_t ep_desc;
@@ -116,7 +116,7 @@ static uint8_t usb_ecm_parse_conf(
         uint8_t raw[len];
     } buf, *p;
 
-    union {
+    ALIGNED(4) union {
         usb_string0_descriptor_t str0_desc;
         usb_string_descriptor_t str_desc;
         uint8_t buf[64];
@@ -129,48 +129,65 @@ static uint8_t usb_ecm_parse_conf(
     p = &buf;
 
     // scan through all descriptors
-    while (len > 0)
+    while (len >= 2)
     {
+        if (p->conf_desc.bLength < 2 || p->conf_desc.bLength > len)
+            break;
+
         switch (p->conf_desc.bDescriptorType)
         {
-            case USB_DESCRIPTOR_CONFIGURATION:
-                break;
-
             case USB_DESCRIPTOR_INTERFACE:
+                iface_num = 0xff;
+
                 if (p->iface_desc.bInterfaceClass == USB_CLASS_COM_AND_CDC_CTRL
-                    && p->iface_desc.bInterfaceSubClass == USB_CDC_SUBCLASS_ETHERNET)
+                    && p->iface_desc.bInterfaceSubClass == USB_CDC_SUBCLASS_ETHERNET
+                    && !info->ep_int.addr)
                 {
                     iface_num = p->iface_desc.bInterfaceNumber;
+                    info->comm_iface_num = iface_num;
                 }
                 else if (p->iface_desc.bInterfaceClass == USB_CLASS_CDC_DATA
-                        && p->iface_desc.bNumEndpoints == 2)
+                    && (!info->ep_in.addr || info->data_iface_num != slave_iface_num)
+                    && p->iface_desc.bNumEndpoints == 2)
                 {
-                    iface_num = p->iface_desc.bInterfaceNumber;
-                    info->alt_setting = p->iface_desc.bAlternateSetting;
-                    info->data_iface_num = iface_num;
+                    if (slave_iface_num == 0xff || p->iface_desc.bInterfaceNumber == slave_iface_num)
+                    {
+                        iface_num = p->iface_desc.bInterfaceNumber;
+                        info->data_iface_num = iface_num;
+                        info->alt_setting = p->iface_desc.bAlternateSetting;
+                        memset(&info->ep_out, 0, sizeof(ep_t));
+                        memset(&info->ep_in, 0, sizeof(ep_t));
+                    }
                 }
-                else
-                {
-                    iface_num = 0xff;
-                }
-
-                is_cap_printed = false;
                 break;
 
             case USB_DESCRIPTOR_CS_INTERFACE:
+                if (iface_num != info->comm_iface_num)
+                    break;
+
                 if (p->cdc_desc.bDescriptorSubtype == USB_CDC_UNION_TYPE)
-                    info->comm_iface_num = p->cdc_desc.unio.bMasterInterface;
-                else if (p->cdc_desc.bDescriptorSubtype == USB_CDC_ETHERNET_TYPE) {
+                {
+                    slave_iface_num = p->cdc_desc.unio.bSlaveInterface;
+                }
+                else if (p->cdc_desc.bDescriptorSubtype == USB_CDC_ETHERNET_TYPE)
+                {
                     // get MAC address string
-                    if (usb_get_string_descr(dev, sizeof(str), p->cdc_desc.eth.iMACAddress, 0, &str.str_desc) != 0)
-                        break;
-                    // convert into MAC
-                    if (!decode_mac(&str.str_desc, info->mac))
-                        break;
-                } else if (p->cdc_desc.bDescriptorSubtype == USB_CDC_NCM_TYPE)
-                    return USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
-                else if (p->cdc_desc.bDescriptorSubtype == USB_CDC_MBIM_TYPE)
-                    return USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
+                    if (p->cdc_desc.eth.iMACAddress != 0
+                        && usb_get_string_descr(dev, sizeof(str), p->cdc_desc.eth.iMACAddress, 0, &str.str_desc) == 0)
+                    {
+                        // convert into MAC
+                        if (!decode_mac(&str.str_desc, info->mac))
+                            break;
+                    }
+                }
+                else if (p->cdc_desc.bDescriptorSubtype == USB_CDC_NCM_TYPE
+                        || p->cdc_desc.bDescriptorSubtype == USB_CDC_MBIM_TYPE)
+                {
+                    iface_num = 0xff;
+                    slave_iface_num = 0xff;
+                    info->comm_iface_num = 0xff;
+                    memset(&info->ep_int, 0, sizeof(ep_t));
+                }
                 break;
 
             case USB_DESCRIPTOR_ENDPOINT:
@@ -184,40 +201,44 @@ static uint8_t usb_ecm_parse_conf(
 
                 if (ep_type == EP_TYPE_BULK && iface_num == info->data_iface_num) {
                     ep = is_in ? &info->ep_in : &info->ep_out;
-                } else if (ep_type == EP_TYPE_INTR && is_in) {
+                } else if (ep_type == EP_TYPE_INTR && is_in && iface_num == info->comm_iface_num) {
                     ep = &info->ep_int;
                 }
 
                 if (!ep || ep->addr)
                     break;
 
-                if (!is_cap_printed) {
-                    iprintf("CDC-ECM Interface %d:\n", iface_num);
-                    is_cap_printed = true;
-                }
-
                 ep->nakPower   = USB_NAK_NOWAIT;
                 ep->addr       = (p->ep_desc.bEndpointAddress & 0x0f);
                 ep->type       = ep_type;
                 ep->maxPktSize = (p->ep_desc.wMaxPacketSize[1] << 8) | p->ep_desc.wMaxPacketSize[0];
                 ep->interval   = MAX(500, p->ep_desc.bInterval);
-
-                iprintf(" -> %s endpoint %d, packet size: %d\n",
-                    (is_in) ? "IN" : "OUT", ep->addr, ep->maxPktSize);
                 break;
             }
         }
-
-        if (!p->conf_desc.bLength || p->conf_desc.bLength > len)
-            break;
 
         // advance to next descriptor
         len -= p->conf_desc.bLength;
         p = (union buf_u*)(p->raw + p->conf_desc.bLength);
     }
 
-    return (info->ep_in.type == EP_TYPE_BULK && info->ep_out.type == EP_TYPE_BULK
-        && info->ep_int.type == EP_TYPE_INTR) ? 0 : USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
+    if (slave_iface_num != 0xff && info->data_iface_num != slave_iface_num)
+        return USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
+
+    if (info->ep_in.type != EP_TYPE_BULK || info->ep_out.type != EP_TYPE_BULK
+        || info->ep_int.type != EP_TYPE_INTR)
+    {
+        return USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
+    }
+
+    iprintf("CDC-ECM Interface %d:\n", info->comm_iface_num);
+    iprintf(" -> INT endpoint %d, packet size: %d\n", info->ep_int.addr, info->ep_int.maxPktSize);
+
+    iprintf("CDC-ECM Interface %d:\n", info->data_iface_num);
+    iprintf(" -> IN endpoint %d, packet size: %d\n", info->ep_in.addr, info->ep_in.maxPktSize);
+    iprintf(" -> OUT endpoint %d, packet size: %d\n", info->ep_out.addr, info->ep_out.maxPktSize);
+
+    return 0;
 }
 
 static uint8_t usb_ecm_init(
@@ -225,6 +246,7 @@ static uint8_t usb_ecm_init(
 {
     if (dev_desc->bDeviceClass != USB_CLASS_USE_CLASS_INFO
         && dev_desc->bDeviceClass != USB_CLASS_COM_AND_CDC_CTRL
+        && dev_desc->bDeviceClass != USB_CLASS_VENDOR_SPECIFIC
         && dev_desc->bDeviceClass != USB_CLASS_MISC)
     {
         return USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
@@ -235,28 +257,30 @@ static uint8_t usb_ecm_init(
     } buf;
 
     uint8_t rcode;
+    bool is_found = false;
     usb_cdc_ecm_info_t *info = &(dev->ecm_info);
-
-    // Reset runtime info
-    memset(info, 0, sizeof(usb_cdc_ecm_info_t));
 
     // Find CDC-ECM config
     for (uint8_t n = 0; n < dev_desc->bNumConfigurations; n++)
     {
+        // Reset runtime info
+        memset(info, 0, sizeof(usb_cdc_ecm_info_t));
+
         if ((rcode = usb_get_conf_descr(dev, sizeof(usb_configuration_descriptor_t), n, &buf.conf_desc))) {
             errorf("cdc_ecm: failed to get config%d, error 0x%02x", n, rcode);
             return rcode;
         }
 
         // Try to parse CDC-ECM config
-        if ((rcode = usb_ecm_parse_conf(dev, n, buf.conf_desc.wTotalLength)) == 0)
+        if ((rcode = usb_ecm_parse_conf(dev, n, buf.conf_desc.wTotalLength)) == 0) {
+            is_found = true;
             break;
-
-        buf.conf_desc.bConfigurationValue = 0xff;
+        }
     }
 
-    if (buf.conf_desc.bConfigurationValue == 0xff)
+    if (!is_found) {
         return USB_DEV_CONFIG_ERROR_DEVICE_NOT_SUPPORTED;
+    }
 
     // Set Configuration Value
     rcode = usb_set_conf(dev, buf.conf_desc.bConfigurationValue);
@@ -278,8 +302,7 @@ static uint8_t usb_ecm_init(
     rcode = usb_set_cdc_eth_filter(dev, info->comm_iface_num,
         USB_CDC_PACKET_TYPE_DIRECTED | USB_CDC_PACKET_TYPE_BROADCAST);
     if (rcode) {
-        errorf("cdc_ecm: set packet filter, error 0x%02x", rcode);
-        return rcode;
+        warningf("cdc_ecm: set packet filter, error 0x%02x", rcode);
     }
 
     infof("cdc_ecm: MAC %02x:%02x:%02x:%02x:%02x:%02x",
@@ -299,7 +322,6 @@ static uint8_t usb_ecm_poll(usb_device_t *dev)
 
     ALIGNED(4) uint8_t buf[64];
     uint16_t read = info->ep_in.maxPktSize;
-
     uint8_t rcode = usb_in_transfer(dev, &(info->ep_int), &read, buf);
 
     if (rcode)
@@ -372,7 +394,7 @@ static void ecm_recv_pkt(usb_device_t *dev, net_pkt_cb send_rx_frame)
     bool drop = false;
 
     // collect full frame for fpga
-    while (info->link_is_up)
+    while (true)
     {
         const uint16_t max_ep_pkt = info->ep_in.maxPktSize;
         uint16_t read = MIN(max_ep_pkt, ETH_MAX_FLEN - info->rx_count);
