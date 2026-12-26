@@ -207,6 +207,7 @@
 
 // interface used by usb.c
 void max3421e_init();
+void max3421e_busprobe();
 uint8_t max3421e_poll();
 
 void max3421e_write_u08(uint8_t reg, uint8_t data);

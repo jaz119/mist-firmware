@@ -249,7 +249,7 @@ static uint8_t usb_hub_port_status_change(
     warningf("hub: port %d: RESET", port);
 
     if (evt->bmStatus & USB_HUB_PORT_STATUS_PORT_CONNECTION) {
-      timer_delay_msec(20);
+      timer_delay_msec(100);
       bool isLS = !!(evt->bmStatus & USB_HUB_PORT_STATUS_PORT_LOW_SPEED);
       rcode = usb_configure(dev->bAddress, port, isLS);
       if (rcode) {
@@ -285,7 +285,9 @@ static uint8_t usb_hub_check_hub_status(usb_device_t *dev, uint8_t ports) {
       if (usb_hub_get_port_status(dev, port, sizeof(evt.evtBuff), evt.evtBuff) == 0) {
         rcode = usb_hub_port_status_change(dev, port, &evt);
         if (rcode == HUB_ERROR_PORT_HAS_BEEN_RESET)
-          break;
+          return 0;
+        if (rcode)
+          return rcode;
       }
     }
   }
