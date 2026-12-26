@@ -47,7 +47,7 @@ uint8_t *max3421e_read(uint8_t reg, uint8_t n, uint8_t* data) {
 
 static uint8_t vbusState = MAX3421E_STATE_SE0;
 
-uint16_t max3421e_reset() {
+static uint16_t max3421e_reset() {
   /* reset chip */
   max3421e_write_u08( MAX3421E_USBCTL, MAX3421E_CHIPRES );
   max3421e_write_u08( MAX3421E_USBCTL, 0 );

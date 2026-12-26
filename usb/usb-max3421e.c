@@ -393,8 +393,11 @@ uint8_t usb_poll() {
 	// configure root device
 	case USB_STATE_CONFIGURING:
 		usb_debugf("=> CONFIGURING");
-		usb_configure(0, 0, lowspeed);
-		usb_task_state = USB_STATE_RUNNING;
+		if (usb_configure(0, 0, lowspeed) != 0) {
+			usb_task_state = USB_DETACHED_SUBSTATE_INITIALIZE;
+		} else {
+			usb_task_state = USB_STATE_RUNNING;
+		}
 		break;
 
 	// polling next one device
@@ -405,6 +408,10 @@ uint8_t usb_poll() {
 		rcode = it->class->poll( it );
 		if( rcode == 0 || rcode == hrNAK )
 			break;
+		if( rcode == hrTIMEOUT && !it->parent) {
+			usb_task_state = USB_DETACHED_SUBSTATE_INITIALIZE;
+			break;
+		}
 		if( rcode == hrJERR && (hrsl & (MAX3421E_JSTATUS | MAX3421E_KSTATUS)) ) {
 			// device is disconnected
 			it->class->release( it );
@@ -433,6 +440,7 @@ uint8_t usb_poll() {
 			}
 		}
 		usb_task_state = USB_DETACHED_SUBSTATE_WAIT_FOR_DEVICE;
+		max3421e_busprobe();
 		break;
 
 	case USB_DETACHED_SUBSTATE_WAIT_FOR_DEVICE:
