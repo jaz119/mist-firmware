@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include "boot.h"
 #include "hardware.h"
 #include "timer.h"
 #include "debug.h"
@@ -11,7 +12,7 @@
 #include "spi.h"
 #include "fat_compat.h"
 #include "font.h"
-#include "boot.h"
+#include "utils.h"
 
 static void mem_upload_init(unsigned long addr) {
   spi_osd_cmd32le_cont(OSD_CMD_WR, addr);
@@ -188,6 +189,38 @@ static void BootUploadCopper()
   }
 }
 
+static void BootUploadDriveSnd()
+{
+  FIL file;
+  int x;
+  int i=0;
+  int adr;
+  FSIZE_t fs;
+  UINT br;
+
+  if (f_open(&file, DRVSND_FILE, FA_READ) == FR_OK) {
+    fs = f_size(&file);
+    fs = MIN(DRVSND_SIZE, fs);
+    f_read(&file, sector_buffer, 512, &br);
+    mem_upload_init(DRVSND_ADDRESS);
+    adr = DRVSND_ADDRESS;
+    for (x=0; x<fs/2; x++) {
+      if (i == 512) {
+        mem_upload_fini();
+        f_read(&file, sector_buffer, 512, &br);
+        mem_upload_init(adr);
+        i = 0;
+      }
+      SPI(sector_buffer[i++]);
+      SPI(sector_buffer[i++]);
+      delay_usec(1);
+      adr += 2;
+    }
+    mem_upload_fini();
+    f_close(&file);
+  }
+}
+
 //// BootCustomInit() ////
 static void BootCustomInit()
 {
@@ -300,6 +333,7 @@ void BootInit()
   BootUploadLogo();
   BootUploadBall();
   BootUploadCopper();
+  BootUploadDriveSnd();
   BootCustomInit();
   //int i;
   //char s[3];
